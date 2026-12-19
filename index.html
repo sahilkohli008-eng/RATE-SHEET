@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>POD Rate Lookup</title>
+  <title>Rate sheet</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -15,7 +15,6 @@
       --muted: #9aa3b2;
       --accent: #3b82f6;
       --accent-soft: rgba(59, 130, 246, 0.16);
-      --green: #10b981;
       --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
       --radius: 16px;
     }
@@ -30,7 +29,6 @@
       --muted: #64748b;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.1);
-      --green: #059669;
       --shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
     }
 
@@ -46,12 +44,8 @@
       transition: background 0.2s ease, color 0.2s ease;
     }
 
-    .container {
-      max-width: 760px;
-      margin: 0 auto;
-    }
+    .container { max-width: 760px; margin: 0 auto; }
 
-    /* Header */
     header {
       display: flex;
       align-items: center;
@@ -59,22 +53,9 @@
       margin-bottom: 16px;
     }
 
-    h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .subtitle {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
+    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; }
 
     .icon-btn {
       background: var(--surface);
@@ -92,15 +73,10 @@
       -webkit-backdrop-filter: blur(14px);
       transition: background 0.15s ease, transform 0.15s ease;
     }
-
     .icon-btn:hover { background: var(--surface-hover); }
     .icon-btn:active { transform: scale(0.95); }
 
-    /* Search */
-    .search-wrap {
-      position: relative;
-      margin-bottom: 12px;
-    }
+    .search-wrap { position: relative; margin-bottom: 12px; }
 
     .search-input {
       width: 100%;
@@ -115,7 +91,6 @@
       -webkit-backdrop-filter: blur(16px);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-
     .search-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
@@ -144,10 +119,8 @@
       cursor: pointer;
       display: none;
     }
-
     .clear-btn.visible { display: block; }
 
-    /* Sector Pills */
     .pills {
       display: flex;
       gap: 8px;
@@ -170,14 +143,12 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-
     .pill.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
     }
 
-    /* Status line */
     .status-bar {
       display: flex;
       justify-content: space-between;
@@ -188,12 +159,7 @@
       padding: 0 2px;
     }
 
-    /* Results list */
-    .results {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .results { display: flex; flex-direction: column; gap: 10px; }
 
     .card {
       background: var(--surface);
@@ -209,16 +175,13 @@
       gap: 12px;
       transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
     }
-
     .card:hover {
       background: var(--surface-hover);
       border-color: rgba(59, 130, 246, 0.35);
     }
-
     .card:active { transform: scale(0.99); }
 
     .card-left { min-width: 0; }
-
     .sector-badge {
       display: inline-block;
       font-size: 0.68rem;
@@ -230,7 +193,6 @@
       color: var(--accent);
       margin-bottom: 4px;
     }
-
     .pod-name {
       font-size: 1rem;
       font-weight: 600;
@@ -238,38 +200,44 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .validity-mini { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
-    .validity-mini {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .card-rates {
-      display: flex;
-      gap: 14px;
-      flex-shrink: 0;
-      text-align: right;
-    }
-
-    .rate-box-label {
-      font-size: 0.68rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .rate-box-val {
-      font-size: 0.98rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
+    .card-rates { display: flex; gap: 14px; flex-shrink: 0; text-align: right; }
+    .rate-box-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .rate-box-val { font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .empty-state {
       text-align: center;
-      padding: 40px 20px;
+      padding: 36px 20px;
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
     }
+
+    .setup-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .setup-box h3 { font-size: 1rem; }
+    .setup-box p { font-size: 0.84rem; color: var(--muted); }
+    .setup-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .setup-input:focus { border-color: var(--accent); }
 
     /* Modal */
     .modal-backdrop {
@@ -284,11 +252,7 @@
       z-index: 100;
       padding: 16px;
     }
-
-    @media (min-width: 600px) {
-      .modal-backdrop { align-items: center; }
-    }
-
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
     .modal-backdrop.open { display: flex; }
 
     .modal {
@@ -301,12 +265,6 @@
       box-shadow: var(--shadow);
       max-height: 90vh;
       overflow-y: auto;
-      animation: popIn 0.18s ease-out;
-    }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .modal-header {
@@ -316,12 +274,7 @@
       gap: 12px;
       margin-bottom: 16px;
     }
-
-    .modal-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-top: 4px;
-    }
+    .modal-title { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
 
     .final-grid {
       display: grid;
@@ -329,7 +282,6 @@
       gap: 10px;
       margin-bottom: 16px;
     }
-
     .final-card {
       background: var(--accent-soft);
       border: 1px solid rgba(59, 130, 246, 0.25);
@@ -337,14 +289,12 @@
       padding: 12px 14px;
       text-align: center;
     }
-
     .final-card .label {
       font-size: 0.72rem;
       font-weight: 700;
       color: var(--accent);
       letter-spacing: 0.04em;
     }
-
     .final-card .price {
       font-size: 1.45rem;
       font-weight: 800;
@@ -358,21 +308,16 @@
       margin-bottom: 16px;
       font-size: 0.88rem;
     }
-
-    .breakdown-table th,
-    .breakdown-table td {
+    .breakdown-table th, .breakdown-table td {
       padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
-
-    .breakdown-table th:first-child,
-    .breakdown-table td:first-child {
+    .breakdown-table th:first-child, .breakdown-table td:first-child {
       text-align: left;
       color: var(--muted);
     }
-
     .breakdown-table tr:last-child td {
       border-bottom: none;
       font-weight: 700;
@@ -386,7 +331,6 @@
       margin-bottom: 14px;
       font-size: 0.86rem;
     }
-
     .detail-label {
       font-size: 0.7rem;
       font-weight: 700;
@@ -396,12 +340,7 @@
       margin-bottom: 4px;
     }
 
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
     .btn {
       flex: 1;
       padding: 12px;
@@ -410,29 +349,17 @@
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s ease;
     }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: transparent;
-      color: var(--text);
-    }
-
-    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-secondary { background: transparent; color: var(--text); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>POD Rate Lookup</h1>
-        <div class="subtitle" id="lastUpdated">Ready to sync</div>
+        <h1>Rate sheet</h1>
+        <div class="subtitle" id="lastUpdated">Connecting to Google Sheet...</div>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="refreshBtn" title="Refresh from Google Sheet">↻</button>
@@ -486,28 +413,12 @@
 
       <table class="breakdown-table">
         <thead>
-          <tr>
-            <th>Component</th>
-            <th>20GP</th>
-            <th>40HQ</th>
-          </tr>
+          <tr><th>Component</th><th>20GP</th><th>40HQ</th></tr>
         </thead>
         <tbody>
-          <tr>
-            <td>Base Rate</td>
-            <td id="mBase20"></td>
-            <td id="mBase40"></td>
-          </tr>
-          <tr>
-            <td>Margin</td>
-            <td id="mMargin20"></td>
-            <td id="mMargin40"></td>
-          </tr>
-          <tr>
-            <td>Final Rate</td>
-            <td id="mFinal20Row"></td>
-            <td id="mFinal40Row"></td>
-          </tr>
+          <tr><td>Base Rate</td><td id="mBase20"></td><td id="mBase40"></td></tr>
+          <tr><td>Margin</td><td id="mMargin20"></td><td id="mMargin40"></td></tr>
+          <tr><td>Final Rate</td><td id="mFinal20Row"></td><td id="mFinal40Row"></td></tr>
         </tbody>
       </table>
 
@@ -532,16 +443,8 @@
     // ==========================================
     // CONFIGURATION — https://docs.google.com/spreadsheets/d/1ZbvafqT8IwQG7BRZtReQxpwEgPeRue9LAXGEiaOWON4/edit?usp=sharing
     // ==========================================
-    const SHEET_ID = "YOUR_SHEET_ID_HERE";   // From your Google Sheet URL
-    const SHEET_NAME = "Sheet1";             // Exact tab name at the bottom
-
-    // Fallback preview data from your screenshot (used until SHEET_ID is set)
-    const DEMO_DATA = [
-      { sector: "ECSA", pod: "SANTOS", base20: "6,590", base40: "6,380", margin20: "100", margin40: "50", final20: "7,600", final40: "7,250", validFrom: "22-Dec-2026", validTo: "31-Dec-2026", surcharges: "Excl. seal surcharge; incl. FAF USD 410/TEU (20': $410 / 40': $820), HCS USD 500/20'" },
-      { sector: "ECSA", pod: "PARANAGUA", base20: "6,590", base40: "6,380", margin20: "100", margin40: "50", final20: "7,600", final40: "7,250", validFrom: "22-Dec-2026", validTo: "31-Dec-2026", surcharges: "Excl. seal surcharge; incl. FAF USD 410/TEU (20': $410 / 40': $820), HCS USD 500/20'" },
-      { sector: "WCSA", pod: "MANZANILLO (Mexico)", base20: "3,960", base40: "3,720", margin20: "100", margin40: "50", final20: "4,400", final40: "4,450", validFrom: "22-Dec-2026", validTo: "31-Dec-2026", surcharges: "Excl. seal surcharge; BUC/HCS incl. (<=18MT/TEU); incl. FAF USD 340/TEU (20': $340 / 40': $680)" },
-      { sector: "WCSA", pod: "CALLAO (Peru)", base20: "3,960", base40: "3,720", margin20: "100", margin40: "50", final20: "4,400", final40: "4,450", validFrom: "22-Dec-2026", validTo: "31-Dec-2026", surcharges: "Excl. seal surcharge; BUC/HCS incl. (<=18MT/TEU); incl. FAF USD 340/TEU (20': $340 / 40': $680)" }
-    ];
+    const DEFAULT_SHEET_ID = "YOUR_SHEET_ID_HERE"; // Replace with ID from your Google Sheet URL
+    const DEFAULT_SHEET_NAME = "Sheet1";           // Exact tab name at the bottom
 
     let allRates = [];
     let activeSector = "ALL";
@@ -556,47 +459,79 @@
     const dataSourceLabel = document.getElementById("dataSourceLabel");
     const modalBackdrop = document.getElementById("modalBackdrop");
 
-    // Robust CSV parser (handles commas inside quoted surcharge notes)
+    function extractSheetId(input) {
+      if (!input) return "";
+      const match = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : input.trim();
+    }
+
+    function getConfig() {
+      const savedId = localStorage.getItem("rate_sheet_id") || "";
+      const savedName = localStorage.getItem("rate_sheet_name") || "";
+      const id = (DEFAULT_SHEET_ID && DEFAULT_SHEET_ID !== "YOUR_SHEET_ID_HERE")
+        ? DEFAULT_SHEET_ID
+        : savedId;
+      const name = savedName || DEFAULT_SHEET_NAME;
+      return { id, name };
+    }
+
+    function showSetupBox(msg = "") {
+      lastUpdatedEl.textContent = "Connect your Google Sheet";
+      dataSourceLabel.textContent = "Not connected";
+      resultCountEl.textContent = "0 ports";
+      sectorPillsEl.innerHTML = "";
+      resultsEl.innerHTML = `
+        <div class="setup-box">
+          <h3>Connect Google Sheet</h3>
+          <p>${msg || "Paste your Google Sheet URL or Sheet ID below (make sure sharing is set to <b>Anyone with the link → Viewer</b>)."}</p>
+          <input id="cfgId" class="setup-input" placeholder="Paste Google Sheet URL or Sheet ID" value="${localStorage.getItem("rate_sheet_id") || ""}" />
+          <input id="cfgTab" class="setup-input" placeholder="Tab name (e.g. Sheet1)" value="${localStorage.getItem("rate_sheet_name") || DEFAULT_SHEET_NAME}" />
+          <button class="btn btn-primary" id="saveCfgBtn">Save & Load Rates</button>
+        </div>
+      `;
+      document.getElementById("saveCfgBtn").addEventListener("click", () => {
+        const id = extractSheetId(document.getElementById("cfgId").value);
+        const tab = document.getElementById("cfgTab").value.trim() || "Sheet1";
+        if (!id) return;
+        localStorage.setItem("rate_sheet_id", id);
+        localStorage.setItem("rate_sheet_name", tab);
+        loadSheetData();
+      });
+    }
+
     function parseCSV(text) {
       const rows = [];
       let row = [], cell = "", inQuotes = false;
       for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
+        const ch = text[i], next = text[i + 1];
         if (inQuotes) {
           if (ch === '"' && next === '"') { cell += '"'; i++; }
-          else if (ch === '"') { inQuotes = false; }
-          else { cell += ch; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
         } else {
-          if (ch === '"') { inQuotes = true; }
+          if (ch === '"') inQuotes = true;
           else if (ch === ",") { row.push(cell.trim()); cell = ""; }
           else if (ch === "\n" || (ch === "\r" && next === "\n")) {
             row.push(cell.trim());
             rows.push(row);
             row = []; cell = "";
             if (ch === "\r") i++;
-          } else if (ch !== "\r") { cell += ch; }
+          } else if (ch !== "\r") cell += ch;
         }
       }
-      if (cell.length || row.length) {
-        row.push(cell.trim());
-        rows.push(row);
-      }
+      if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
       return rows;
     }
 
     async function loadSheetData() {
-      if (!SHEET_ID || SHEET_ID === "YOUR_SHEET_ID_HERE") {
-        allRates = DEMO_DATA;
-        lastUpdatedEl.textContent = "Demo mode — add your SHEET_ID in index.html";
-        dataSourceLabel.textContent = "Sample Data";
-        buildSectorPills();
-        renderResults();
+      const { id, name } = getConfig();
+      if (!id) {
+        showSetupBox();
         return;
       }
 
       lastUpdatedEl.textContent = "Syncing live sheet...";
-      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+      const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
 
       try {
         const res = await fetch(url);
@@ -604,7 +539,6 @@
         const csv = await res.text();
         const rows = parseCSV(csv);
 
-        // Auto-detect header row (looks for "PORT OF DELIVERY" or "SECTOR")
         const headerIdx = rows.findIndex(r =>
           r.some(c => c.toUpperCase().includes("PORT OF DELIVERY")) ||
           r[0]?.toUpperCase() === "SECTOR"
@@ -628,15 +562,18 @@
             surcharges: r[10] || "No additional surcharges listed"
           }));
 
+        if (!allRates.length) {
+          showSetupBox("Connected, but no rate rows were found. Check the tab name (exact match) and make sure rows have data in Column B (PORT OF DELIVERY).");
+          return;
+        }
+
         const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         lastUpdatedEl.textContent = `Synced at ${now}`;
         dataSourceLabel.textContent = "Google Sheet Live";
         buildSectorPills();
         renderResults();
       } catch (err) {
-        lastUpdatedEl.textContent = "Could not load sheet (check sharing settings)";
-        dataSourceLabel.textContent = "Error";
-        resultsEl.innerHTML = `<div class="empty-state">Make sure your Google Sheet is shared as <b>Anyone with the link can view</b> and your <code>SHEET_ID</code> / <code>SHEET_NAME</code> match.</div>`;
+        showSetupBox("Could not load the sheet. Verify that sharing is set to <b>Anyone with the link → Viewer</b> and the Sheet ID / Tab name are correct.");
       }
     }
 
@@ -656,6 +593,7 @@
     }
 
     function renderResults() {
+      if (!allRates.length) return;
       const q = searchInput.value.trim().toLowerCase();
       clearBtn.classList.toggle("visible", q.length > 0);
 
@@ -716,9 +654,7 @@
       modalBackdrop.classList.add("open");
     }
 
-    function closeModal() {
-      modalBackdrop.classList.remove("open");
-    }
+    function closeModal() { modalBackdrop.classList.remove("open"); }
 
     document.getElementById("copyQuoteBtn").addEventListener("click", async () => {
       if (!selectedRow) return;
@@ -735,7 +671,6 @@
       setTimeout(() => (btn.textContent = "Copy Summary"), 1400);
     });
 
-    // Events
     searchInput.addEventListener("input", renderResults);
     clearBtn.addEventListener("click", () => { searchInput.value = ""; renderResults(); searchInput.focus(); });
     document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
@@ -743,7 +678,6 @@
     document.getElementById("closeModalBtn2").addEventListener("click", closeModal);
     modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
 
-    // Theme toggle
     const themeBtn = document.getElementById("themeBtn");
     themeBtn.addEventListener("click", () => {
       const html = document.documentElement;
