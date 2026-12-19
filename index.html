@@ -1,276 +1,684 @@
-<script>
-  // ========================================================
-  // https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv
-  // ========================================================
-  const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
-  const SHEET_TAB_NAME = "";
-
-  const CACHE_KEY = "rate_sheet_cache_v3";
-  let allRates = [];
-  let activeSector = "ALL";
-  let selectedRow = null;
-
-  const searchInput = document.getElementById("searchInput");
-  const clearBtn = document.getElementById("clearBtn");
-  const resultsEl = document.getElementById("results");
-  const sectorPillsEl = document.getElementById("sectorPills");
-  const resultCountEl = document.getElementById("resultCount");
-  const lastUpdatedEl = document.getElementById("lastUpdated");
-  const dataSourceLabel = document.getElementById("dataSourceLabel");
-  const modalBackdrop = document.getElementById("modalBackdrop");
-
-  function parseCSV(text) {
-    const rows = [];
-    let row = [], cell = "", inQuotes = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i], next = text[i + 1];
-      if (inQuotes) {
-        if (ch === '"' && next === '"') { cell += '"'; i++; }
-        else if (ch === '"') inQuotes = false;
-        else cell += ch;
-      } else {
-        if (ch === '"') inQuotes = true;
-        else if (ch === ",") { row.push(cell.trim()); cell = ""; }
-        else if (ch === "\n" || (ch === "\r" && next === "\n")) {
-          row.push(cell.trim());
-          rows.push(row);
-          row = []; cell = "";
-          if (ch === "\r") i++;
-        } else if (ch !== "\r") cell += ch;
-      }
-    }
-    if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
-    return rows;
-  }
-
-  function getCandidateUrls(urlOrId, tabName) {
-    const clean = (urlOrId || "").trim();
-    // If it's already a Publish-to-Web CSV link, use it first
-    if (clean.includes("pub?") && clean.includes("output=csv")) {
-      return [clean];
-    }
-    const idMatch = clean.match(/\/d\/([a-zA-Z0-9-_]+)/);
-    const gidMatch = clean.match(/[?#&]gid=([0-9]+)/);
-    const id = idMatch ? idMatch[1] : clean;
-    const gid = gidMatch ? gidMatch[1] : "";
-
-    const urls = [];
-    const gviz = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`;
-    if (tabName) urls.push(`${gviz}&sheet=${encodeURIComponent(tabName)}`);
-    if (gid) urls.push(`${gviz}&gid=${gid}`);
-    urls.push(gviz);
-    if (gid) urls.push(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`);
-    urls.push(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv`);
-    return [...new Set(urls)];
-  }
-
-  function loadFromCache() {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return false;
-      const cached = JSON.parse(raw);
-      if (Array.isArray(cached.rates) && cached.rates.length) {
-        allRates = cached.rates;
-        lastUpdatedEl.textContent = `Cached (${cached.time}) — syncing...`;
-        dataSourceLabel.textContent = "Google Sheet";
-        buildSectorPills();
-        renderResults();
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  async function fetchFirstValidCsv(urls) {
-    let lastErr = "Unknown error";
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
-        const text = await res.text();
-        if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
-          lastErr = "Google returned an HTML page instead of CSV";
-          continue;
-        }
-        if (text.trim().length > 0) return text;
-      } catch (e) {
-        lastErr = e.message || "Network/CORS error";
-      }
-    }
-    throw new Error(lastErr);
-  }
-
-  async function loadSheetData() {
-    if (!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL.includes("PASTE_YOUR_")) {
-      lastUpdatedEl.textContent = "Missing Sheet URL in index.html";
-      dataSourceLabel.textContent = "Config needed";
-      resultsEl.innerHTML = `<div class="empty-state">Paste your <b>Publish to web (.csv)</b> URL into <code>GOOGLE_SHEET_URL</code> inside <code>index.html</code>.</div>`;
-      return;
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rate sheet</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: rgba(22, 26, 35, 0.72);
+      --surface-solid: #161a23;
+      --surface-hover: rgba(34, 40, 54, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --radius: 16px;
     }
 
-    const hadCache = loadFromCache();
-    if (!hadCache) lastUpdatedEl.textContent = "Syncing live sheet...";
-
-    try {
-      const urls = getCandidateUrls(GOOGLE_SHEET_URL, SHEET_TAB_NAME);
-      const csv = await fetchFirstValidCsv(urls);
-      const rows = parseCSV(csv);
-
-      const headerIdx = rows.findIndex(r =>
-        r.some(c => (c || "").toUpperCase().includes("PORT OF DELIVERY")) ||
-        (r[0] || "").toUpperCase() === "SECTOR"
-      );
-      // In your sheet, rows 1-2 are headers and row 3 is the first rate (SANTOS)
-      const startIdx = headerIdx >= 0 ? headerIdx + 2 : 2;
-
-      const parsed = rows
-        .slice(startIdx)
-        .filter(r => r[1] && r[1].trim() !== "")
-        .map(r => ({
-          sector: r[0] || "-",
-          pod: r[1] || "-",
-          base20: r[2] || "-",
-          base40: r[3] || "-",
-          margin20: r[4] || "-",
-          margin40: r[5] || "-",
-          final20: r[6] || "-",
-          final40: r[7] || "-",
-          validFrom: r[8] || "-",
-          validTo: r[9] || "-",
-          surcharges: r[10] || "No additional surcharges listed"
-        }));
-
-      if (!parsed.length) {
-        throw new Error("CSV loaded, but 0 rows found in Column B (PORT OF DELIVERY).");
-      }
-
-      allRates = parsed;
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ rates: allRates, time: now }));
-
-      lastUpdatedEl.textContent = `Synced at ${now}`;
-      dataSourceLabel.textContent = "Google Sheet Live";
-      buildSectorPills();
-      renderResults();
-    } catch (err) {
-      if (hadCache) {
-        lastUpdatedEl.textContent = "Offline — showing cached rates";
-        return;
-      }
-      lastUpdatedEl.textContent = "Could not load sheet";
-      dataSourceLabel.textContent = "Error";
-      resultsEl.innerHTML = `<div class="empty-state"><b>Error:</b> ${err.message}<br/><br/>Use <b>File → Share → Publish to web → CSV</b> and paste that link into <code>GOOGLE_SHEET_URL</code>.</div>`;
-    }
-  }
-
-  function buildSectorPills() {
-    const sectors = ["ALL", ...new Set(allRates.map(r => r.sector).filter(Boolean))];
-    sectorPillsEl.innerHTML = sectors.map(s =>
-      `<button class="pill ${s === activeSector ? "active" : ""}" data-sector="${s}">${s}</button>`
-    ).join("");
-
-    sectorPillsEl.querySelectorAll(".pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeSector = btn.dataset.sector;
-        buildSectorPills();
-        renderResults();
-      });
-    });
-  }
-
-  function renderResults() {
-    if (!allRates.length) return;
-    const q = searchInput.value.trim().toLowerCase();
-    clearBtn.classList.toggle("visible", q.length > 0);
-
-    const filtered = allRates.filter(r => {
-      const matchesSector = activeSector === "ALL" || r.sector === activeSector;
-      const matchesQuery = !q ||
-        r.pod.toLowerCase().includes(q) ||
-        r.sector.toLowerCase().includes(q);
-      return matchesSector && matchesQuery;
-    });
-
-    resultCountEl.textContent = `${filtered.length} port${filtered.length === 1 ? "" : "s"}`;
-
-    if (!filtered.length) {
-      resultsEl.innerHTML = `<div class="empty-state">No matching POD found for "${searchInput.value}"</div>`;
-      return;
+    [data-theme="light"] {
+      --bg: #f4f6fa;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --surface-hover: rgba(255, 255, 255, 0.98);
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
     }
 
-    resultsEl.innerHTML = filtered.map((r, idx) => `
-      <div class="card" data-idx="${idx}">
-        <div class="card-left">
-          <span class="sector-badge">${r.sector}</span>
-          <div class="pod-name">${r.pod}</div>
-          <div class="validity-mini">Valid: ${r.validFrom} → ${r.validTo}</div>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 16px 40px;
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--surface-hover); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .search-wrap { position: relative; margin-bottom: 12px; }
+
+    .search-input {
+      width: 100%;
+      padding: 14px 42px 14px 42px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      font-size: 1rem;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.15rem;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: none;
+    }
+    .clear-btn.visible { display: block; }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .results { display: flex; flex-direction: column; gap: 10px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+    }
+    .card:hover {
+      background: var(--surface-hover);
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .card:active { transform: scale(0.99); }
+
+    .card-left { min-width: 0; }
+    .sector-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .pod-name {
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .validity-mini { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .card-rates { display: flex; gap: 14px; flex-shrink: 0; text-align: right; }
+    .rate-box-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+    .rate-box-val { font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 20px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+
+    .final-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .final-card {
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .final-card .label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .final-card .price {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+    .breakdown-table th, .breakdown-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .breakdown-table th:first-child, .breakdown-table td:first-child {
+      text-align: left;
+      color: var(--muted);
+    }
+    .breakdown-table tr:last-child td {
+      border-bottom: none;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .detail-block {
+      background: rgba(128, 128, 128, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+    }
+    .detail-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-secondary { background: transparent; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Rate sheet</h1>
+        <div class="subtitle" id="lastUpdated">Loading rates...</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Refresh from Google Sheet">↻</button>
+        <button class="icon-btn" id="themeBtn" title="Toggle Dark/Light Mode">☀</button>
+      </div>
+    </header>
+
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        placeholder="Type POD name (e.g., Santos, Callao, Manzanillo)..."
+        autocomplete="off"
+      />
+      <button class="clear-btn" id="clearBtn" aria-label="Clear search">×</button>
+    </div>
+
+    <div class="pills" id="sectorPills"></div>
+
+    <div class="status-bar">
+      <span id="resultCount">0 ports</span>
+      <span id="dataSourceLabel"></span>
+    </div>
+
+    <div class="results" id="results"></div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <span class="sector-badge" id="mSector"></span>
+          <div class="modal-title" id="mPod"></div>
         </div>
-        <div class="card-rates">
-          <div>
-            <div class="rate-box-label">20GP</div>
-            <div class="rate-box-val">$${r.final20}</div>
-          </div>
-          <div>
-            <div class="rate-box-label">40HQ</div>
-            <div class="rate-box-val">$${r.final40}</div>
-          </div>
+        <button class="icon-btn" id="closeModalBtn" title="Close">×</button>
+      </div>
+
+      <div class="final-grid">
+        <div class="final-card">
+          <div class="label">FINAL 20GP (USD)</div>
+          <div class="price" id="mFinal20"></div>
+        </div>
+        <div class="final-card">
+          <div class="label">FINAL 40HQ (USD)</div>
+          <div class="price" id="mFinal40"></div>
         </div>
       </div>
-    `).join("");
 
-    resultsEl.querySelectorAll(".card").forEach(card => {
-      card.addEventListener("click", () => openModal(filtered[card.dataset.idx]));
+      <table class="breakdown-table">
+        <thead>
+          <tr><th>Component</th><th>20GP</th><th>40HQ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Base Rate</td><td id="mBase20"></td><td id="mBase40"></td></tr>
+          <tr><td>Margin</td><td id="mMargin20"></td><td id="mMargin40"></td></tr>
+          <tr><td>Final Rate</td><td id="mFinal20Row"></td><td id="mFinal40Row"></td></tr>
+        </tbody>
+      </table>
+
+      <div class="detail-block">
+        <div class="detail-label">Validity</div>
+        <div id="mValidity"></div>
+      </div>
+
+      <div class="detail-block">
+        <div class="detail-label">Surcharges & Notes</div>
+        <div id="mSurcharges"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="copyQuoteBtn">Copy Summary</button>
+        <button class="btn btn-secondary" id="closeModalBtn2">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyD0kNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
+    const SHEET_TAB_NAME = "";
+
+    const CACHE_KEY = "rate_sheet_cache_v3";
+    let allRates = [];
+    let activeSector = "ALL";
+    let selectedRow = null;
+
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const resultsEl = document.getElementById("results");
+    const sectorPillsEl = document.getElementById("sectorPills");
+    const resultCountEl = document.getElementById("resultCount");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const dataSourceLabel = document.getElementById("dataSourceLabel");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ",") { row.push(cell.trim()); cell = ""; }
+          else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            row.push(cell.trim());
+            rows.push(row);
+            row = []; cell = "";
+            if (ch === "\r") i++;
+          } else if (ch !== "\r") cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    function getCandidateUrls(urlOrId, tabName) {
+      const clean = (urlOrId || "").trim();
+      if (clean.includes("pub?") && clean.includes("output=csv")) {
+        return [clean];
+      }
+      const idMatch = clean.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      const gidMatch = clean.match(/[?#&]gid=([0-9]+)/);
+      const id = idMatch ? idMatch[1] : clean;
+      const gid = gidMatch ? gidMatch[1] : "";
+
+      const urls = [];
+      const gviz = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`;
+      if (tabName) urls.push(`${gviz}&sheet=${encodeURIComponent(tabName)}`);
+      if (gid) urls.push(`${gviz}&gid=${gid}`);
+      urls.push(gviz);
+      if (gid) urls.push(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`);
+      urls.push(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv`);
+      return [...new Set(urls)];
+    }
+
+    function loadFromCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached.rates) && cached.rates.length) {
+          allRates = cached.rates;
+          lastUpdatedEl.textContent = `Cached (${cached.time}) — syncing...`;
+          dataSourceLabel.textContent = "Google Sheet";
+          buildSectorPills();
+          renderResults();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function fetchFirstValidCsv(urls) {
+      let lastErr = "Unknown error";
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+          const text = await res.text();
+          if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+            lastErr = "Google returned an HTML page instead of CSV";
+            continue;
+          }
+          if (text.trim().length > 0) return text;
+        } catch (e) {
+          lastErr = e.message || "Network/CORS error";
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    async function loadSheetData() {
+      const hadCache = loadFromCache();
+      if (!hadCache) lastUpdatedEl.textContent = "Syncing live sheet...";
+
+      try {
+        const urls = getCandidateUrls(GOOGLE_SHEET_URL, SHEET_TAB_NAME);
+        const csv = await fetchFirstValidCsv(urls);
+        const rows = parseCSV(csv);
+
+        const headerIdx = rows.findIndex(r =>
+          r.some(c => (c || "").toUpperCase().includes("PORT OF DELIVERY")) ||
+          (r[0] || "").toUpperCase() === "SECTOR"
+        );
+        const startIdx = headerIdx >= 0 ? headerIdx + 2 : 2;
+
+        const parsed = rows
+          .slice(startIdx)
+          .filter(r => r[1] && r[1].trim() !== "")
+          .map(r => ({
+            sector: r[0] || "-",
+            pod: r[1] || "-",
+            base20: r[2] || "-",
+            base40: r[3] || "-",
+            margin20: r[4] || "-",
+            margin40: r[5] || "-",
+            final20: r[6] || "-",
+            final40: r[7] || "-",
+            validFrom: r[8] || "-",
+            validTo: r[9] || "-",
+            surcharges: r[10] || "No additional surcharges listed"
+          }));
+
+        if (!parsed.length) {
+          throw new Error("CSV loaded, but 0 rows found in Column B (PORT OF DELIVERY).");
+        }
+
+        allRates = parsed;
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ rates: allRates, time: now }));
+
+        lastUpdatedEl.textContent = `Synced at ${now}`;
+        dataSourceLabel.textContent = "Google Sheet Live";
+        buildSectorPills();
+        renderResults();
+      } catch (err) {
+        if (hadCache) {
+          lastUpdatedEl.textContent = "Offline — showing cached rates";
+          return;
+        }
+        lastUpdatedEl.textContent = "Could not load sheet";
+        dataSourceLabel.textContent = "Error";
+        resultsEl.innerHTML = `<div class="empty-state"><b>Error:</b> ${err.message}</div>`;
+      }
+    }
+
+    function buildSectorPills() {
+      const sectors = ["ALL", ...new Set(allRates.map(r => r.sector).filter(Boolean))];
+      sectorPillsEl.innerHTML = sectors.map(s =>
+        `<button class="pill ${s === activeSector ? "active" : ""}" data-sector="${s}">${s}</button>`
+      ).join("");
+
+      sectorPillsEl.querySelectorAll(".pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeSector = btn.dataset.sector;
+          buildSectorPills();
+          renderResults();
+        });
+      });
+    }
+
+    function renderResults() {
+      if (!allRates.length) return;
+      const q = searchInput.value.trim().toLowerCase();
+      clearBtn.classList.toggle("visible", q.length > 0);
+
+      const filtered = allRates.filter(r => {
+        const matchesSector = activeSector === "ALL" || r.sector === activeSector;
+        const matchesQuery = !q ||
+          r.pod.toLowerCase().includes(q) ||
+          r.sector.toLowerCase().includes(q);
+        return matchesSector && matchesQuery;
+      });
+
+      resultCountEl.textContent = `${filtered.length} port${filtered.length === 1 ? "" : "s"}`;
+
+      if (!filtered.length) {
+        resultsEl.innerHTML = `<div class="empty-state">No matching POD found for "${searchInput.value}"</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = filtered.map((r, idx) => `
+        <div class="card" data-idx="${idx}">
+          <div class="card-left">
+            <span class="sector-badge">${r.sector}</span>
+            <div class="pod-name">${r.pod}</div>
+            <div class="validity-mini">Valid: ${r.validFrom} → ${r.validTo}</div>
+          </div>
+          <div class="card-rates">
+            <div>
+              <div class="rate-box-label">20GP</div>
+              <div class="rate-box-val">$${r.final20}</div>
+            </div>
+            <div>
+              <div class="rate-box-label">40HQ</div>
+              <div class="rate-box-val">$${r.final40}</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      resultsEl.querySelectorAll(".card").forEach(card => {
+        card.addEventListener("click", () => openModal(filtered[card.dataset.idx]));
+      });
+    }
+
+    function openModal(item) {
+      selectedRow = item;
+      document.getElementById("mSector").textContent = item.sector;
+      document.getElementById("mPod").textContent = item.pod;
+      document.getElementById("mFinal20").textContent = `$${item.final20}`;
+      document.getElementById("mFinal40").textContent = `$${item.final40}`;
+      document.getElementById("mBase20").textContent = `$${item.base20}`;
+      document.getElementById("mBase40").textContent = `$${item.base40}`;
+      document.getElementById("mMargin20").textContent = `$${item.margin20}`;
+      document.getElementById("mMargin40").textContent = `$${item.margin40}`;
+      document.getElementById("mFinal20Row").textContent = `$${item.final20}`;
+      document.getElementById("mFinal40Row").textContent = `$${item.final40}`;
+      document.getElementById("mValidity").textContent = `${item.validFrom} to ${item.validTo}`;
+      document.getElementById("mSurcharges").textContent = item.surcharges;
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() { modalBackdrop.classList.remove("open"); }
+
+    document.getElementById("copyQuoteBtn").addEventListener("click", async () => {
+      if (!selectedRow) return;
+      const text = [
+        `POD: ${selectedRow.pod} (${selectedRow.sector})`,
+        `20GP: USD ${selectedRow.final20}`,
+        `40HQ: USD ${selectedRow.final40}`,
+        `Validity: ${selectedRow.validFrom} to ${selectedRow.validTo}`,
+        `Surcharges: ${selectedRow.surcharges}`
+      ].join("\n");
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copyQuoteBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Summary"), 1400);
     });
-  }
 
-  function openModal(item) {
-    selectedRow = item;
-    document.getElementById("mSector").textContent = item.sector;
-    document.getElementById("mPod").textContent = item.pod;
-    document.getElementById("mFinal20").textContent = `$${item.final20}`;
-    document.getElementById("mFinal40").textContent = `$${item.final40}`;
-    document.getElementById("mBase20").textContent = `$${item.base20}`;
-    document.getElementById("mBase40").textContent = `$${item.base40}`;
-    document.getElementById("mMargin20").textContent = `$${item.margin20}`;
-    document.getElementById("mMargin40").textContent = `$${item.margin40}`;
-    document.getElementById("mFinal20Row").textContent = `$${item.final20}`;
-    document.getElementById("mFinal40Row").textContent = `$${item.final40}`;
-    document.getElementById("mValidity").textContent = `${item.validFrom} to ${item.validTo}`;
-    document.getElementById("mSurcharges").textContent = item.surcharges;
-    modalBackdrop.classList.add("open");
-  }
+    searchInput.addEventListener("input", renderResults);
+    clearBtn.addEventListener("click", () => { searchInput.value = ""; renderResults(); searchInput.focus(); });
+    document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("closeModalBtn2").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
 
-  function closeModal() { modalBackdrop.classList.remove("open"); }
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "☀" : "☾";
+    });
 
-  document.getElementById("copyQuoteBtn").addEventListener("click", async () => {
-    if (!selectedRow) return;
-    const text = [
-      `POD: ${selectedRow.pod} (${selectedRow.sector})`,
-      `20GP: USD ${selectedRow.final20}`,
-      `40HQ: USD ${selectedRow.final40}`,
-      `Validity: ${selectedRow.validFrom} to ${selectedRow.validTo}`,
-      `Surcharges: ${selectedRow.surcharges}`
-    ].join("\n");
-    await navigator.clipboard.writeText(text);
-    const btn = document.getElementById("copyQuoteBtn");
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = "Copy Summary"), 1400);
-  });
-
-  searchInput.addEventListener("input", renderResults);
-  clearBtn.addEventListener("click", () => { searchInput.value = ""; renderResults(); searchInput.focus(); });
-  document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
-  document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-  document.getElementById("closeModalBtn2").addEventListener("click", closeModal);
-  modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
-
-  const themeBtn = document.getElementById("themeBtn");
-  themeBtn.addEventListener("click", () => {
-    const html = document.documentElement;
-    const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    html.setAttribute("data-theme", next);
-    themeBtn.textContent = next === "dark" ? "☀" : "☾";
-  });
-
-  loadSheetData();
-</script>
+    loadSheetData();
+  </script>
+</body>
+</html>
