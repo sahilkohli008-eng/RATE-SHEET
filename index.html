@@ -465,7 +465,7 @@
     const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
     const SHEET_TAB_NAME = "";
 
-    const CACHE_KEY = "rate_sheet_cache_v7";
+    const CACHE_KEY = "rate_sheet_cache_v8";
     let allRates = [];
     let activeSector = "ALL";
     let selectedRow = null;
@@ -742,9 +742,8 @@
       if (include20) lines.push(`20GP: USD ${selectedRow.final20}`);
       if (include40) lines.push(`40HQ: USD ${selectedRow.final40}`);
       lines.push(`Validity: ${selectedRow.validFrom} to ${selectedRow.validTo}`);
-      lines.push(`Surcharges: ${cleanSurcharges(selectedRow.surcharges)}`);
 
-      const summary = lines.join("\n");
+      const summary = lines.join("\n\n");
       const btn = document.getElementById("shareBtn");
 
       try {
