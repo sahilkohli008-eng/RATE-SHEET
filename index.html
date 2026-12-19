@@ -47,7 +47,7 @@
     }
 
     body {
-      padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);
+      padding: calc(env(safe-area-inset-top) + 6px) 16px calc(env(safe-area-inset-bottom) + 28px);
     }
 
     .container { max-width: 760px; margin: 0 auto; }
@@ -218,7 +218,7 @@
       border-radius: var(--radius);
     }
 
-    /* Seamless Modal */
+    /* Seamless Modal positioned higher for iOS Home Screen */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -226,12 +226,11 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
-      align-items: flex-end;
+      align-items: flex-start;
       justify-content: center;
       z-index: 100;
-      padding: 12px;
-      padding-top: calc(env(safe-area-inset-top) + 12px);
-      padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+      padding: calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 16px);
+      overflow-y: auto;
     }
     @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
     .modal-backdrop.open { display: flex; }
@@ -463,10 +462,10 @@
 
   <script>
     // PASTE YOUR WORKING "PUBLISH TO WEB" CSV URL BELOW
-    const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
+    const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyD0kNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
     const SHEET_TAB_NAME = "";
 
-    const CACHE_KEY = "rate_sheet_cache_v4";
+    const CACHE_KEY = "rate_sheet_cache_v5";
     let allRates = [];
     let activeSector = "ALL";
     let selectedRow = null;
@@ -780,7 +779,12 @@
       const noteLines = wrapText(tctx, cleanNote, innerW - 32);
       const notesBoxH = 44 + noteLines.length * 22 + 12;
 
-      const H = 290 + notesBoxH;
+      const boxY = pad + 84;
+      const boxH = 88;
+      const valY = boxY + boxH + 16;
+      const noteY = valY + 78;
+      const H = noteY + notesBoxH + pad;
+
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;
@@ -807,8 +811,6 @@
       ctx.fillText(item.pod, pad, pad + 62);
 
       // Rate boxes (NO margin shown)
-      const boxY = pad + 84;
-      const boxH = 88;
       if (mode === "both") {
         const bw = (innerW - 12) / 2;
         // 20GP
@@ -851,7 +853,6 @@
       ctx.textAlign = "left";
 
       // Validity box
-      const valY = boxY + boxH + 16;
       ctx.fillStyle = cardBg;
       ctx.strokeStyle = border;
       ctx.lineWidth = 1;
@@ -866,7 +867,6 @@
       ctx.fillText(`${item.validFrom} to ${item.validTo}`, pad + 16, valY + 46);
 
       // Surcharges & Notes box (Margin stripped)
-      const noteY = valY + 78;
       ctx.fillStyle = cardBg;
       roundRect(ctx, pad, noteY, innerW, notesBoxH, 14);
       ctx.fill();
