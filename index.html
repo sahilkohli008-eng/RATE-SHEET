@@ -216,29 +216,6 @@
       border-radius: var(--radius);
     }
 
-    .setup-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .setup-box h3 { font-size: 1rem; }
-    .setup-box p { font-size: 0.84rem; color: var(--muted); }
-    .setup-input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.9rem;
-      outline: none;
-    }
-    .setup-input:focus { border-color: var(--accent); }
-
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -359,7 +336,7 @@
     <header>
       <div>
         <h1>Rate sheet</h1>
-        <div class="subtitle" id="lastUpdated">Connecting to Google Sheet...</div>
+        <div class="subtitle" id="lastUpdated">Loading rates...</div>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="refreshBtn" title="Refresh from Google Sheet">↻</button>
@@ -440,12 +417,13 @@
   </div>
 
   <script>
-    // ==========================================
-    // CONFIGURATION — https://docs.google.com/spreadsheets/d/1ZbvafqT8IwQG7BRZtReQxpwEgPeRue9LAXGEiaOWON4/edit?usp=sharing
-    // ==========================================
-    const DEFAULT_SHEET_ID = "YOUR_SHEET_ID_HERE"; // Replace with ID from your Google Sheet URL
-    const DEFAULT_SHEET_NAME = "Sheet1";           // Exact tab name at the bottom
+    // ========================================================
+    // PASTE YOUR FULL GOOGLE SHEET URL (OR SHEET ID) BELOW
+    // ========================================================
+    const GOOGLE_SHEET_URL = "PASTE_YOUR_GOOGLE_SHEET_URL_HERE";
+    const SHEET_TAB_NAME = "Sheet1"; // Exact tab name at bottom (leave blank for first tab)
 
+    const CACHE_KEY = "rate_sheet_cache_v1";
     let allRates = [];
     let activeSector = "ALL";
     let selectedRow = null;
@@ -459,44 +437,10 @@
     const dataSourceLabel = document.getElementById("dataSourceLabel");
     const modalBackdrop = document.getElementById("modalBackdrop");
 
-    function extractSheetId(input) {
-      if (!input) return "";
-      const match = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
-      return match ? match[1] : input.trim();
-    }
-
-    function getConfig() {
-      const savedId = localStorage.getItem("rate_sheet_id") || "";
-      const savedName = localStorage.getItem("rate_sheet_name") || "";
-      const id = (DEFAULT_SHEET_ID && DEFAULT_SHEET_ID !== "YOUR_SHEET_ID_HERE")
-        ? DEFAULT_SHEET_ID
-        : savedId;
-      const name = savedName || DEFAULT_SHEET_NAME;
-      return { id, name };
-    }
-
-    function showSetupBox(msg = "") {
-      lastUpdatedEl.textContent = "Connect your Google Sheet";
-      dataSourceLabel.textContent = "Not connected";
-      resultCountEl.textContent = "0 ports";
-      sectorPillsEl.innerHTML = "";
-      resultsEl.innerHTML = `
-        <div class="setup-box">
-          <h3>Connect Google Sheet</h3>
-          <p>${msg || "Paste your Google Sheet URL or Sheet ID below (make sure sharing is set to <b>Anyone with the link → Viewer</b>)."}</p>
-          <input id="cfgId" class="setup-input" placeholder="Paste Google Sheet URL or Sheet ID" value="${localStorage.getItem("rate_sheet_id") || ""}" />
-          <input id="cfgTab" class="setup-input" placeholder="Tab name (e.g. Sheet1)" value="${localStorage.getItem("rate_sheet_name") || DEFAULT_SHEET_NAME}" />
-          <button class="btn btn-primary" id="saveCfgBtn">Save & Load Rates</button>
-        </div>
-      `;
-      document.getElementById("saveCfgBtn").addEventListener("click", () => {
-        const id = extractSheetId(document.getElementById("cfgId").value);
-        const tab = document.getElementById("cfgTab").value.trim() || "Sheet1";
-        if (!id) return;
-        localStorage.setItem("rate_sheet_id", id);
-        localStorage.setItem("rate_sheet_name", tab);
-        loadSheetData();
-      });
+    function extractSheetId(urlOrId) {
+      if (!urlOrId) return "";
+      const match = urlOrId.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : urlOrId.trim();
     }
 
     function parseCSV(text) {
@@ -523,19 +467,43 @@
       return rows;
     }
 
+    function buildCsvUrl(sheetId, tabName) {
+      const base = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+      return tabName ? `${base}&sheet=${encodeURIComponent(tabName)}` : base;
+    }
+
+    function loadFromCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached.rates) && cached.rates.length) {
+          allRates = cached.rates;
+          lastUpdatedEl.textContent = `Cached (${cached.time}) — syncing...`;
+          dataSourceLabel.textContent = "Google Sheet";
+          buildSectorPills();
+          renderResults();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
     async function loadSheetData() {
-      const { id, name } = getConfig();
-      if (!id) {
-        showSetupBox();
+      const sheetId = extractSheetId(GOOGLE_SHEET_URL);
+      if (!sheetId || sheetId === "https://docs.google.com/spreadsheets/d/1ZbvafqT8IwQG7BRZtReQxpwEgPeRue9LAXGEiaOWON4/edit?usp=sharing") {
+        lastUpdatedEl.textContent = "Missing Sheet URL in index.html";
+        dataSourceLabel.textContent = "Config needed";
+        resultsEl.innerHTML = `<div class="empty-state">Paste your Google Sheet URL into <code>GOOGLE_SHEET_URL</code> inside <code>index.html</code> and commit to GitHub.</div>`;
         return;
       }
 
-      lastUpdatedEl.textContent = "Syncing live sheet...";
-      const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
+      const hadCache = loadFromCache();
+      if (!hadCache) lastUpdatedEl.textContent = "Syncing live sheet...";
 
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Network error");
+        const res = await fetch(buildCsvUrl(sheetId, SHEET_TAB_NAME), { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const csv = await res.text();
         const rows = parseCSV(csv);
 
@@ -545,7 +513,7 @@
         );
         const startIdx = headerIdx >= 0 ? headerIdx + 1 : 2;
 
-        allRates = rows
+        const parsed = rows
           .slice(startIdx)
           .filter(r => r[1] && r[1].trim() !== "")
           .map(r => ({
@@ -562,18 +530,26 @@
             surcharges: r[10] || "No additional surcharges listed"
           }));
 
-        if (!allRates.length) {
-          showSetupBox("Connected, but no rate rows were found. Check the tab name (exact match) and make sure rows have data in Column B (PORT OF DELIVERY).");
-          return;
+        if (!parsed.length) {
+          throw new Error("No rate rows found (check tab name or column B).");
         }
 
+        allRates = parsed;
         const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ rates: allRates, time: now }));
+
         lastUpdatedEl.textContent = `Synced at ${now}`;
         dataSourceLabel.textContent = "Google Sheet Live";
         buildSectorPills();
         renderResults();
       } catch (err) {
-        showSetupBox("Could not load the sheet. Verify that sharing is set to <b>Anyone with the link → Viewer</b> and the Sheet ID / Tab name are correct.");
+        if (hadCache) {
+          lastUpdatedEl.textContent = "Offline — showing cached rates";
+          return;
+        }
+        lastUpdatedEl.textContent = "Could not load sheet";
+        dataSourceLabel.textContent = "Error";
+        resultsEl.innerHTML = `<div class="empty-state">Failed to fetch rates. Make sure the Google Sheet is set to <b>Anyone with the link → Viewer</b> and <code>SHEET_TAB_NAME</code> matches your tab.</div>`;
       }
     }
 
