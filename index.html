@@ -3,31 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d12" id="themeColorMeta" />
+  <meta name="theme-color" content="#000000" id="themeColorMeta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Rate sheet</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --surface: rgba(22, 26, 35, 0.78);
-      --surface-solid: #161a23;
-      --surface-hover: rgba(34, 40, 54, 0.9);
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f5f8;
-      --muted: #9aa3b2;
+      --bg: #000000;
+      --surface: #0c0c0e;
+      --surface-solid: #111114;
+      --surface-hover: #17171b;
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #ffffff;
+      --muted: #a1a1aa;
       --accent: #3b82f6;
       --accent-soft: rgba(59, 130, 246, 0.16);
-      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.75);
       --radius: 16px;
     }
 
     [data-theme="light"] {
       --bg: #f4f6fa;
-      --surface: rgba(255, 255, 255, 0.88);
+      --surface: rgba(255, 255, 255, 0.92);
       --surface-solid: #ffffff;
-      --surface-hover: rgba(255, 255, 255, 1);
-      --border: rgba(15, 23, 42, 0.08);
+      --surface-hover: #ffffff;
+      --border: rgba(15, 23, 42, 0.09);
       --text: #0f172a;
       --muted: #64748b;
       --accent: #2563eb;
@@ -59,8 +59,7 @@
       margin-bottom: 14px;
     }
 
-    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
     .header-actions { display: flex; gap: 8px; }
 
     .icon-btn {
@@ -74,27 +73,25 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 1rem;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       transition: background 0.15s ease, transform 0.15s ease;
     }
     .icon-btn:hover { background: var(--surface-hover); }
-    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn:active { transform: scale(0.94); }
 
     .search-wrap { position: relative; margin-bottom: 12px; }
 
     .search-input {
       width: 100%;
-      padding: 14px 42px 14px 42px;
+      padding: 13px 42px 13px 42px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.98rem;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
+    .search-input::placeholder { color: var(--muted); }
     .search-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
@@ -107,7 +104,8 @@
       transform: translateY(-50%);
       color: var(--muted);
       pointer-events: none;
-      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
     }
 
     .clear-btn {
@@ -116,21 +114,27 @@
       top: 50%;
       transform: translateY(-50%);
       border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 1.15rem;
-      padding: 4px 8px;
+      background: rgba(128, 128, 128, 0.2);
+      color: var(--text);
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
       cursor: pointer;
       display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 0.15s ease;
     }
-    .clear-btn.visible { display: block; }
+    .clear-btn:hover { background: rgba(128, 128, 128, 0.32); }
+    .clear-btn.visible { display: inline-flex; }
 
     .pills {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       scrollbar-width: none;
     }
     .pills::-webkit-scrollbar { display: none; }
@@ -155,7 +159,7 @@
 
     .status-bar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       font-size: 0.78rem;
       color: var(--muted);
@@ -179,7 +183,7 @@
     }
     .card:hover {
       background: var(--surface-hover);
-      border-color: rgba(59, 130, 246, 0.35);
+      border-color: rgba(59, 130, 246, 0.45);
     }
     .card:active { transform: scale(0.99); }
 
@@ -192,12 +196,15 @@
       padding: 2px 8px;
       border-radius: 6px;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: #60a5fa;
       margin-bottom: 4px;
     }
+    [data-theme="light"] .sector-badge { color: var(--accent); }
+
     .pod-name {
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 600;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -206,7 +213,7 @@
 
     .card-rates { display: flex; gap: 14px; flex-shrink: 0; text-align: right; }
     .rate-box-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
-    .rate-box-val { font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .rate-box-val { font-size: 1rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 
     .empty-state {
       text-align: center;
@@ -222,7 +229,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.58);
+      background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
@@ -278,19 +285,22 @@
     .final-card .label {
       font-size: 0.72rem;
       font-weight: 700;
-      color: var(--accent);
+      color: #60a5fa;
       letter-spacing: 0.04em;
     }
+    [data-theme="light"] .final-card .label { color: var(--accent); }
+
     .final-card .price {
       font-size: 1.45rem;
       font-weight: 800;
+      color: var(--text);
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
 
     .share-select-bar {
       display: flex;
-      background: rgba(128, 128, 128, 0.12);
+      background: rgba(128, 128, 128, 0.14);
       border-radius: 10px;
       padding: 3px;
       gap: 4px;
@@ -336,12 +346,15 @@
     }
 
     .detail-block {
-      background: rgba(128, 128, 128, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
       margin-bottom: 12px;
       font-size: 0.86rem;
     }
+    [data-theme="light"] .detail-block { background: rgba(15, 23, 42, 0.03); }
+
     .detail-label {
       font-size: 0.7rem;
       font-weight: 700;
@@ -372,33 +385,44 @@
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>Rate sheet</h1>
-        <div class="subtitle" id="lastUpdated">Loading rates...</div>
-      </div>
+      <h1>Rate sheet</h1>
       <div class="header-actions">
-        <button class="icon-btn" id="refreshBtn" title="Refresh from Google Sheet">↻</button>
-        <button class="icon-btn" id="themeBtn" title="Toggle Dark/Light Mode">☀</button>
+        <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme"></button>
       </div>
     </header>
 
     <div class="search-wrap">
-      <span class="search-icon">🔍</span>
+      <span class="search-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="20" y1="20" x2="16.2" y2="16.2" />
+        </svg>
+      </span>
       <input
         type="text"
         id="searchInput"
         class="search-input"
-        placeholder="Type POD name (e.g., Santos, Callao, Manzanillo)..."
+        placeholder="Search POD name..."
         autocomplete="off"
       />
-      <button class="clear-btn" id="clearBtn" aria-label="Clear search">×</button>
+      <button class="clear-btn" id="clearBtn" aria-label="Clear search">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </div>
 
     <div class="pills" id="sectorPills"></div>
 
     <div class="status-bar">
       <span id="resultCount">0 ports</span>
-      <span id="dataSourceLabel"></span>
     </div>
 
     <div class="results" id="results"></div>
@@ -412,7 +436,12 @@
           <span class="sector-badge" id="mSector"></span>
           <div class="modal-title" id="mPod"></div>
         </div>
-        <button class="icon-btn" id="closeModalBtn" title="Close">×</button>
+        <button class="icon-btn" id="closeModalBtn" title="Close" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
       <div class="final-grid">
@@ -465,7 +494,7 @@
     const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
     const SHEET_TAB_NAME = "";
 
-    const CACHE_KEY = "rate_sheet_cache_v5";
+    const CACHE_KEY = "rate_sheet_cache_v6";
     let allRates = [];
     let activeSector = "ALL";
     let selectedRow = null;
@@ -476,9 +505,19 @@
     const resultsEl = document.getElementById("results");
     const sectorPillsEl = document.getElementById("sectorPills");
     const resultCountEl = document.getElementById("resultCount");
-    const lastUpdatedEl = document.getElementById("lastUpdated");
-    const dataSourceLabel = document.getElementById("dataSourceLabel");
     const modalBackdrop = document.getElementById("modalBackdrop");
+    const themeBtn = document.getElementById("themeBtn");
+    const themeColorMeta = document.getElementById("themeColorMeta");
+
+    const ICON_SUN = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>`;
+    const ICON_MOON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+    function updateThemeIcon() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      themeBtn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
+      themeColorMeta.setAttribute("content", isDark ? "#000000" : "#f4f6fa");
+    }
+    updateThemeIcon();
 
     // Strip any Margin mention from Surcharges & Notes
     function cleanSurcharges(text) {
@@ -543,8 +582,6 @@
         const cached = JSON.parse(raw);
         if (Array.isArray(cached.rates) && cached.rates.length) {
           allRates = cached.rates;
-          lastUpdatedEl.textContent = `Cached (${cached.time}) — syncing...`;
-          dataSourceLabel.textContent = "Google Sheet";
           buildSectorPills();
           renderResults();
           return true;
@@ -574,7 +611,6 @@
 
     async function loadSheetData() {
       const hadCache = loadFromCache();
-      if (!hadCache) lastUpdatedEl.textContent = "Syncing live sheet...";
 
       try {
         const urls = getCandidateUrls(GOOGLE_SHEET_URL, SHEET_TAB_NAME);
@@ -609,20 +645,12 @@
         }
 
         allRates = parsed;
-        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ rates: allRates, time: now }));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ rates: allRates }));
 
-        lastUpdatedEl.textContent = `Synced at ${now}`;
-        dataSourceLabel.textContent = "Google Sheet Live";
         buildSectorPills();
         renderResults();
       } catch (err) {
-        if (hadCache) {
-          lastUpdatedEl.textContent = "Offline — showing cached rates";
-          return;
-        }
-        lastUpdatedEl.textContent = "Could not load sheet";
-        dataSourceLabel.textContent = "Error";
+        if (hadCache) return;
         resultsEl.innerHTML = `<div class="empty-state"><b>Error:</b> ${err.message}</div>`;
       }
     }
@@ -716,7 +744,6 @@
 
     function closeModal() { modalBackdrop.classList.remove("open"); }
 
-    // Segmented controls & clickable rate cards
     document.querySelectorAll(".seg-btn").forEach(btn => {
       btn.addEventListener("click", () => setShareMode(btn.dataset.mode));
     });
@@ -727,7 +754,6 @@
       setShareMode(shareMode === "40" ? "both" : "40");
     });
 
-    // Generate clean quote image WITHOUT margin
     function wrapText(ctx, text, maxWidth) {
       const words = text.split(" ");
       const lines = [];
@@ -762,17 +788,16 @@
       const innerW = W - pad * 2;
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-      const bg = isDark ? "#0f141e" : "#ffffff";
-      const cardBg = isDark ? "#171e2b" : "#f4f6fa";
+      const bg = isDark ? "#000000" : "#ffffff";
+      const cardBg = isDark ? "#0d0d10" : "#f4f6fa";
       const accentBg = isDark ? "rgba(59,130,246,0.16)" : "rgba(37,99,235,0.10)";
       const accent = isDark ? "#60a5fa" : "#2563eb";
-      const textMain = isDark ? "#f3f5f8" : "#0f172a";
-      const textMuted = isDark ? "#9aa3b2" : "#64748b";
-      const border = isDark ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.08)";
+      const textMain = isDark ? "#ffffff" : "#0f172a";
+      const textMuted = isDark ? "#a1a1aa" : "#64748b";
+      const border = isDark ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.08)";
 
       const cleanNote = cleanSurcharges(item.surcharges);
 
-      // Measure wrapped notes height first
       const tempCanvas = document.createElement("canvas");
       const tctx = tempCanvas.getContext("2d");
       tctx.font = "500 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
@@ -791,12 +816,10 @@
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
 
-      // Background
       ctx.fillStyle = bg;
       roundRect(ctx, 0, 0, W, H, 24);
       ctx.fill();
 
-      // Sector pill
       ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
       const badgeW = ctx.measureText(item.sector).width + 20;
       ctx.fillStyle = accentBg;
@@ -805,15 +828,12 @@
       ctx.fillStyle = accent;
       ctx.fillText(item.sector, pad + 10, pad + 17);
 
-      // POD Title
       ctx.fillStyle = textMain;
       ctx.font = "700 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
       ctx.fillText(item.pod, pad, pad + 62);
 
-      // Rate boxes (NO margin shown)
       if (mode === "both") {
         const bw = (innerW - 12) / 2;
-        // 20GP
         ctx.fillStyle = accentBg;
         roundRect(ctx, pad, boxY, bw, boxH, 16);
         ctx.fill();
@@ -825,7 +845,6 @@
         ctx.font = "800 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText(`$${item.final20}`, pad + bw / 2, boxY + 66);
 
-        // 40HQ
         const rx = pad + bw + 12;
         ctx.fillStyle = accentBg;
         roundRect(ctx, rx, boxY, bw, boxH, 16);
@@ -852,7 +871,6 @@
 
       ctx.textAlign = "left";
 
-      // Validity box
       ctx.fillStyle = cardBg;
       ctx.strokeStyle = border;
       ctx.lineWidth = 1;
@@ -866,7 +884,6 @@
       ctx.font = "600 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
       ctx.fillText(`${item.validFrom} to ${item.validTo}`, pad + 16, valY + 46);
 
-      // Surcharges & Notes box (Margin stripped)
       ctx.fillStyle = cardBg;
       roundRect(ctx, pad, noteY, innerW, notesBoxH, 14);
       ctx.fill();
@@ -923,19 +940,20 @@
     });
 
     searchInput.addEventListener("input", renderResults);
-    clearBtn.addEventListener("click", () => { searchInput.value = ""; renderResults(); searchInput.focus(); });
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      renderResults();
+      searchInput.focus();
+    });
     document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
     document.getElementById("closeModalBtn").addEventListener("click", closeModal);
     modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
 
-    const themeBtn = document.getElementById("themeBtn");
-    const themeColorMeta = document.getElementById("themeColorMeta");
     themeBtn.addEventListener("click", () => {
       const html = document.documentElement;
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
-      themeBtn.textContent = next === "dark" ? "☀" : "☾";
-      themeColorMeta.setAttribute("content", next === "dark" ? "#0b0d12" : "#f4f6fa");
+      updateThemeIcon();
     });
 
     loadSheetData();
