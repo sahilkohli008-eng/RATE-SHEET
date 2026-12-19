@@ -2,14 +2,17 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Rate sheet</title>
   <style>
     :root {
       --bg: #0b0d12;
-      --surface: rgba(22, 26, 35, 0.72);
+      --surface: rgba(22, 26, 35, 0.78);
       --surface-solid: #161a23;
-      --surface-hover: rgba(34, 40, 54, 0.85);
+      --surface-hover: rgba(34, 40, 54, 0.9);
       --border: rgba(255, 255, 255, 0.09);
       --text: #f3f5f8;
       --muted: #9aa3b2;
@@ -21,27 +24,30 @@
 
     [data-theme="light"] {
       --bg: #f4f6fa;
-      --surface: rgba(255, 255, 255, 0.82);
+      --surface: rgba(255, 255, 255, 0.88);
       --surface-solid: #ffffff;
-      --surface-hover: rgba(255, 255, 255, 0.98);
+      --surface-hover: rgba(255, 255, 255, 1);
       --border: rgba(15, 23, 42, 0.08);
       --text: #0f172a;
       --muted: #64748b;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.1);
-      --shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    html, body {
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 18px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       line-height: 1.45;
       transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);
     }
 
     .container { max-width: 760px; margin: 0 auto; }
@@ -50,7 +56,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
@@ -87,8 +93,6 @@
       color: var(--text);
       font-size: 1rem;
       outline: none;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .search-input:focus {
@@ -167,8 +171,6 @@
       border-radius: var(--radius);
       padding: 14px 16px;
       cursor: pointer;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -216,18 +218,20 @@
       border-radius: var(--radius);
     }
 
-    /* Modal */
+    /* Seamless Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
       align-items: flex-end;
       justify-content: center;
       z-index: 100;
-      padding: 16px;
+      padding: 12px;
+      padding-top: calc(env(safe-area-inset-top) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
     }
     @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
     .modal-backdrop.open { display: flex; }
@@ -237,10 +241,10 @@
       max-width: 520px;
       background: var(--surface-solid);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 20px;
       box-shadow: var(--shadow);
-      max-height: 90vh;
+      max-height: 100%;
       overflow-y: auto;
     }
 
@@ -249,23 +253,29 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .modal-title { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .modal-title { font-size: 1.3rem; font-weight: 700; margin-top: 4px; line-height: 1.2; }
 
     .final-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
     .final-card {
       background: var(--accent-soft);
-      border: 1px solid rgba(59, 130, 246, 0.25);
+      border: 1.5px solid transparent;
       border-radius: 14px;
       padding: 12px 14px;
       text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
     }
+    .final-card.selected {
+      border-color: var(--accent);
+    }
+    .final-card:active { transform: scale(0.98); }
     .final-card .label {
       font-size: 0.72rem;
       font-weight: 700;
@@ -279,10 +289,35 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .share-select-bar {
+      display: flex;
+      background: rgba(128, 128, 128, 0.12);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
     .breakdown-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 0.88rem;
     }
     .breakdown-table th, .breakdown-table td {
@@ -305,7 +340,7 @@
       background: rgba(128, 128, 128, 0.08);
       border-radius: 12px;
       padding: 12px 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       font-size: 0.86rem;
     }
     .detail-label {
@@ -317,13 +352,17 @@
       margin-bottom: 4px;
     }
 
-    .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
     .btn {
-      flex: 1;
       padding: 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -378,19 +417,25 @@
       </div>
 
       <div class="final-grid">
-        <div class="final-card">
+        <div class="final-card selected" id="card20">
           <div class="label">FINAL 20GP (USD)</div>
           <div class="price" id="mFinal20"></div>
         </div>
-        <div class="final-card">
+        <div class="final-card selected" id="card40">
           <div class="label">FINAL 40HQ (USD)</div>
           <div class="price" id="mFinal40"></div>
         </div>
       </div>
 
+      <div class="share-select-bar">
+        <button class="seg-btn" data-mode="20">20GP Only</button>
+        <button class="seg-btn" data-mode="40">40HQ Only</button>
+        <button class="seg-btn active" data-mode="both">Both</button>
+      </div>
+
       <table class="breakdown-table">
         <thead>
-          <tr><th>Component</th><th>20GP</th><th>40HQ</th></tr>
+          <tr><th>Equipment</th><th>20GP</th><th>40HQ</th></tr>
         </thead>
         <tbody>
           <tr><td>Base Rate</td><td id="mBase20"></td><td id="mBase40"></td></tr>
@@ -410,20 +455,22 @@
       </div>
 
       <div class="modal-actions">
-        <button class="btn btn-primary" id="copyQuoteBtn">Copy Summary</button>
-        <button class="btn btn-secondary" id="closeModalBtn2">Close</button>
+        <button class="btn btn-primary" id="shareImgBtn">Share Image</button>
+        <button class="btn btn-secondary" id="copyQuoteBtn">Copy Summary</button>
       </div>
     </div>
   </div>
 
   <script>
+    // PASTE YOUR WORKING "PUBLISH TO WEB" CSV URL BELOW
     const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ2_-3exJyDOkNV7qzv3KOisayM5tgHybXvUnWVhPGFcJQGzn_J26pioJMYd4k4YXLbWU0xjYlpriTk/pub?output=csv";
     const SHEET_TAB_NAME = "";
 
-    const CACHE_KEY = "rate_sheet_cache_v3";
+    const CACHE_KEY = "rate_sheet_cache_v4";
     let allRates = [];
     let activeSector = "ALL";
     let selectedRow = null;
+    let shareMode = "both"; // "20" | "40" | "both"
 
     const searchInput = document.getElementById("searchInput");
     const clearBtn = document.getElementById("clearBtn");
@@ -433,6 +480,18 @@
     const lastUpdatedEl = document.getElementById("lastUpdated");
     const dataSourceLabel = document.getElementById("dataSourceLabel");
     const modalBackdrop = document.getElementById("modalBackdrop");
+
+    // Strip any Margin mention from Surcharges & Notes
+    function cleanSurcharges(text) {
+      if (!text) return "No additional surcharges listed";
+      return text
+        .replace(/[,;]?\s*margin\s*(\([^)]*\)|[^;,\n]*)/gi, "")
+        .replace(/;\s*;/g, ";")
+        .replace(/,\s*,/g, ",")
+        .replace(/^\s*[,;]\s*/, "")
+        .replace(/\s*[,;]\s*$/, "")
+        .trim() || "No additional surcharges listed";
+    }
 
     function parseCSV(text) {
       const rows = [];
@@ -629,6 +688,15 @@
       });
     }
 
+    function setShareMode(mode) {
+      shareMode = mode;
+      document.querySelectorAll(".seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      document.getElementById("card20").classList.toggle("selected", mode === "20" || mode === "both");
+      document.getElementById("card40").classList.toggle("selected", mode === "40" || mode === "both");
+    }
+
     function openModal(item) {
       selectedRow = item;
       document.getElementById("mSector").textContent = item.sector;
@@ -642,22 +710,213 @@
       document.getElementById("mFinal20Row").textContent = `$${item.final20}`;
       document.getElementById("mFinal40Row").textContent = `$${item.final40}`;
       document.getElementById("mValidity").textContent = `${item.validFrom} to ${item.validTo}`;
-      document.getElementById("mSurcharges").textContent = item.surcharges;
+      document.getElementById("mSurcharges").textContent = cleanSurcharges(item.surcharges);
+      setShareMode("both");
       modalBackdrop.classList.add("open");
     }
 
     function closeModal() { modalBackdrop.classList.remove("open"); }
 
+    // Segmented controls & clickable rate cards
+    document.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => setShareMode(btn.dataset.mode));
+    });
+    document.getElementById("card20").addEventListener("click", () => {
+      setShareMode(shareMode === "20" ? "both" : "20");
+    });
+    document.getElementById("card40").addEventListener("click", () => {
+      setShareMode(shareMode === "40" ? "both" : "40");
+    });
+
+    // Generate clean quote image WITHOUT margin
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(" ");
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    async function generateQuoteImageBlob(item, mode) {
+      const scale = 2;
+      const W = 540;
+      const pad = 28;
+      const innerW = W - pad * 2;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+
+      const bg = isDark ? "#0f141e" : "#ffffff";
+      const cardBg = isDark ? "#171e2b" : "#f4f6fa";
+      const accentBg = isDark ? "rgba(59,130,246,0.16)" : "rgba(37,99,235,0.10)";
+      const accent = isDark ? "#60a5fa" : "#2563eb";
+      const textMain = isDark ? "#f3f5f8" : "#0f172a";
+      const textMuted = isDark ? "#9aa3b2" : "#64748b";
+      const border = isDark ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.08)";
+
+      const cleanNote = cleanSurcharges(item.surcharges);
+
+      // Measure wrapped notes height first
+      const tempCanvas = document.createElement("canvas");
+      const tctx = tempCanvas.getContext("2d");
+      tctx.font = "500 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      const noteLines = wrapText(tctx, cleanNote, innerW - 32);
+      const notesBoxH = 44 + noteLines.length * 22 + 12;
+
+      const H = 290 + notesBoxH;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Background
+      ctx.fillStyle = bg;
+      roundRect(ctx, 0, 0, W, H, 24);
+      ctx.fill();
+
+      // Sector pill
+      ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      const badgeW = ctx.measureText(item.sector).width + 20;
+      ctx.fillStyle = accentBg;
+      roundRect(ctx, pad, pad, badgeW, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.fillText(item.sector, pad + 10, pad + 17);
+
+      // POD Title
+      ctx.fillStyle = textMain;
+      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.fillText(item.pod, pad, pad + 62);
+
+      // Rate boxes (NO margin shown)
+      const boxY = pad + 84;
+      const boxH = 88;
+      if (mode === "both") {
+        const bw = (innerW - 12) / 2;
+        // 20GP
+        ctx.fillStyle = accentBg;
+        roundRect(ctx, pad, boxY, bw, boxH, 16);
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.fillStyle = accent;
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("20GP (USD)", pad + bw / 2, boxY + 28);
+        ctx.fillStyle = textMain;
+        ctx.font = "800 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(`$${item.final20}`, pad + bw / 2, boxY + 66);
+
+        // 40HQ
+        const rx = pad + bw + 12;
+        ctx.fillStyle = accentBg;
+        roundRect(ctx, rx, boxY, bw, boxH, 16);
+        ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("40HQ (USD)", rx + bw / 2, boxY + 28);
+        ctx.fillStyle = textMain;
+        ctx.font = "800 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(`$${item.final40}`, rx + bw / 2, boxY + 66);
+      } else {
+        const is20 = mode === "20";
+        ctx.fillStyle = accentBg;
+        roundRect(ctx, pad, boxY, innerW, boxH, 16);
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.fillStyle = accent;
+        ctx.font = "700 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(is20 ? "20GP (USD)" : "40HQ (USD)", pad + innerW / 2, boxY + 28);
+        ctx.fillStyle = textMain;
+        ctx.font = "800 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(`$${is20 ? item.final20 : item.final40}`, pad + innerW / 2, boxY + 68);
+      }
+
+      ctx.textAlign = "left";
+
+      // Validity box
+      const valY = boxY + boxH + 16;
+      ctx.fillStyle = cardBg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      roundRect(ctx, pad, valY, innerW, 64, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textMuted;
+      ctx.font = "700 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.fillText("VALIDITY", pad + 16, valY + 24);
+      ctx.fillStyle = textMain;
+      ctx.font = "600 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.fillText(`${item.validFrom} to ${item.validTo}`, pad + 16, valY + 46);
+
+      // Surcharges & Notes box (Margin stripped)
+      const noteY = valY + 78;
+      ctx.fillStyle = cardBg;
+      roundRect(ctx, pad, noteY, innerW, notesBoxH, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textMuted;
+      ctx.font = "700 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.fillText("SURCHARGES & NOTES", pad + 16, noteY + 24);
+      ctx.fillStyle = textMain;
+      ctx.font = "500 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      noteLines.forEach((line, i) => {
+        ctx.fillText(line, pad + 16, noteY + 46 + i * 22);
+      });
+
+      return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    }
+
+    document.getElementById("shareImgBtn").addEventListener("click", async () => {
+      if (!selectedRow) return;
+      const btn = document.getElementById("shareImgBtn");
+      btn.textContent = "Creating...";
+      try {
+        const blob = await generateQuoteImageBlob(selectedRow, shareMode);
+        const safeName = selectedRow.pod.replace(/[^a-z0-9]/gi, "_");
+        const file = new File([blob], `Rate_${safeName}_${shareMode}.png`, { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `${selectedRow.pod} Rate` });
+        } else {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = file.name;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        }
+      } catch (e) {
+        if (e && e.name !== "AbortError") alert("Could not share image: " + e.message);
+      } finally {
+        btn.textContent = "Share Image";
+      }
+    });
+
     document.getElementById("copyQuoteBtn").addEventListener("click", async () => {
       if (!selectedRow) return;
-      const text = [
-        `POD: ${selectedRow.pod} (${selectedRow.sector})`,
-        `20GP: USD ${selectedRow.final20}`,
-        `40HQ: USD ${selectedRow.final40}`,
-        `Validity: ${selectedRow.validFrom} to ${selectedRow.validTo}`,
-        `Surcharges: ${selectedRow.surcharges}`
-      ].join("\n");
-      await navigator.clipboard.writeText(text);
+      const lines = [`POD: ${selectedRow.pod} (${selectedRow.sector})`];
+      if (shareMode === "20" || shareMode === "both") lines.push(`20GP: USD ${selectedRow.final20}`);
+      if (shareMode === "40" || shareMode === "both") lines.push(`40HQ: USD ${selectedRow.final40}`);
+      lines.push(`Validity: ${selectedRow.validFrom} to ${selectedRow.validTo}`);
+      lines.push(`Surcharges: ${cleanSurcharges(selectedRow.surcharges)}`);
+
+      await navigator.clipboard.writeText(lines.join("\n"));
       const btn = document.getElementById("copyQuoteBtn");
       btn.textContent = "Copied!";
       setTimeout(() => (btn.textContent = "Copy Summary"), 1400);
@@ -667,15 +926,16 @@
     clearBtn.addEventListener("click", () => { searchInput.value = ""; renderResults(); searchInput.focus(); });
     document.getElementById("refreshBtn").addEventListener("click", loadSheetData);
     document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-    document.getElementById("closeModalBtn2").addEventListener("click", closeModal);
     modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
 
     const themeBtn = document.getElementById("themeBtn");
+    const themeColorMeta = document.getElementById("themeColorMeta");
     themeBtn.addEventListener("click", () => {
       const html = document.documentElement;
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
       themeBtn.textContent = next === "dark" ? "☀" : "☾";
+      themeColorMeta.setAttribute("content", next === "dark" ? "#0b0d12" : "#f4f6fa");
     });
 
     loadSheetData();
